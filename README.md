@@ -28,7 +28,7 @@ bash bootstrap.sh
 bash test.sh
 ```
 
-Compose builds the Go Echo backend locally from `backend/`. Run `docker compose build cp-backend` after changing its source. Bootstrap generates local credentials, starts the core services, registers the gateway, starts one runtime and publishes Echo. Running it again reapplies the demo API configuration. Use admin and the password in state/admin.env.
+Compose builds the Go Echo backend locally from `backend/`. Run `docker compose build cp-backend` after changing its source. Bootstrap generates local credentials, starts the core services, registers the gateway, starts one runtime and publishes both Echo APIs. Running it again resets both demo APIs to the policies below. Use admin and the password in state/admin.env.
 
 | Service | URL | HTTPS port |
 |---|---|---|
@@ -36,7 +36,18 @@ Compose builds the Go Echo backend locally from `backend/`. Run `docker compose 
 | Developer Portal | https://cp-portal.localhost:8443/api-portal/default/views/default/api/echo | 8443 |
 | Gateway | https://cp-api.localhost:8443/echo/1.0/ping | 8443 |
 
-In Publisher open Demo Project → Echo → Test. Wait for the test key and send GET /ping. In Developer Portal use the X-API-Key from state/test.key after the test. This API requires no subscription. The test checks web responses, CORS, 401 without a key and the echo response with a DevPortal key. It reuses that key on later runs.
+### Test the two APIs
+
+| API | GET path | Required headers | Local test files |
+|---|---|---|---|
+| Echo | `/echo/1.0/ping` | X-API-Key | `state/test.key` |
+| [Echo Subscription](https://cp-portal.localhost:8443/api-portal/default/views/default/api/echo-subscription) | `/echo-subscription/1.0/ping` | X-API-Key and Subscription-Key | `state/subscription.key` and `state/unlimited.token` |
+
+In Publisher open Demo Project → Echo → Test. Wait for the automatic Test key and send GET /ping. No subscription is required. DevPortal keys for Echo also work.
+
+For Echo Subscription, subscribe to Unlimited and generate an API key in Developer Portal, or use the credentials created by `bash test.sh`. Keep the keys separate. The test checks both success responses, 401 without credentials and 403 with a missing or invalid subscription token.
+
+The pinned gateway requires subscription-validation v1. Publisher may select v2 when editing usage plans. Keep Echo free of plans and rerun `bash bootstrap.sh` to restore the two demo configurations if needed. Back up any manual edits first.
 
 ## PostgreSQL
 
@@ -54,20 +65,20 @@ The default registry prefix is ghcr.io/thomasheinthura/choroeloabs_api_platform_
 
 | Service | vCPU | RAM (MiB) |
 |---|---:|---:|
-| cp-platform-api | 0.15 | 256 |
-| api-control-plane | 0.05 | 128 |
-| cp-api-portal | 0.10 | 256 |
-| cp-redis | 0.05 | 64 |
-| cp-postgres | 0.20 | 384 |
-| cp-backend | 0.15 | 64 |
-| cp-gateway-controller | 0.10 | 256 |
-| cp-gateway-runtime1 | 0.90 | 512 |
-| cp-nginx | 0.30 | 128 |
-| **Total** | **2.00** | **2048** |
+| cp-platform-api | 0.30 | 512 |
+| api-control-plane | 0.10 | 256 |
+| cp-api-portal | 0.75 | 512 |
+| cp-redis | 0.10 | 128 |
+| cp-postgres | 0.40 | 768 |
+| cp-backend | 0.20 | 128 |
+| cp-gateway-controller | 0.20 | 512 |
+| cp-gateway-runtime1 | 1.20 | 1024 |
+| cp-nginx | 0.75 | 256 |
+| **Total** | **4.00** | **4096** |
 
 Use `docker compose --profile gateway ps` and `docker compose --profile gateway logs --tail 50` locally. Keep logs private. Stop with `docker compose --profile gateway down` and restart with `docker compose --profile gateway up -d`. Keep state/ and all four named volumes together. Stop services before backing up those volumes and state/ to encrypted storage. Restore them together. Redis is ephemeral. A lost gateway token or encryption key may require fresh registration or a fresh lab.
 
-One gateway runtime handles all requests. Restarting it interrupts API traffic. The nine container limits total 2 vCPUs and 2 GiB of RAM. These are ceilings. Docker and host overhead need additional memory. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, PostgreSQL server, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. Billing, SSO, production security and disaster recovery remain unverified. Registry and CI usage depend on account limits.
+One gateway runtime handles all requests. Restarting it interrupts API traffic. The nine container limits total 4 vCPUs and 4 GiB of RAM. These are ceilings. Docker and host overhead need additional memory. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, PostgreSQL server, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. Billing, SSO, production security and disaster recovery remain unverified. Registry and CI usage depend on account limits.
 
 ## Previous SQLite configuration load test (29 December 2026)
 

@@ -1,0 +1,31 @@
+openapi: 3.0.1
+info:
+  title: Echo Subscription
+  version: "1.0"
+  description: Requires X-API-Key and an Unlimited Subscription-Key.
+servers:
+  - url: https://cp-api.localhost:8443/echo-subscription/1.0
+security:
+  - ApiKeyAuth: []
+    SubscriptionKey: []
+components:
+  securitySchemes:
+    SubscriptionKey:
+      type: apiKey
+      in: header
+      name: Subscription-Key
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+paths:
+  /ping:
+    get:
+      summary: Echo request path
+      responses:
+        "200":
+          description: Echo response
+        "401":
+          description: Missing or invalid X-API-Key
+        "403":
+          description: Missing or invalid subscription

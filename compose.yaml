@@ -6,8 +6,8 @@ name: echo-control-plane
 services:
   cp-postgres:
     image: postgres:18-alpine
-    cpus: "0.20"
-    mem_limit: 384m
+    cpus: "0.40"
+    mem_limit: 768m
     restart: unless-stopped
     env_file: [./state/postgres.env, ./state/platform.env, ./state/portal.env, ./state/controller.env]
     volumes:
@@ -20,8 +20,8 @@ services:
       retries: 30
 
   cp-platform-api:
-    cpus: "0.15"
-    mem_limit: 256m
+    cpus: "0.30"
+    mem_limit: 512m
     image: ${IMAGE_PREFIX:-ghcr.io/thomasheinthura/choroeloabs_api_platform_demo}/platform-api:poc-20261229
     restart: unless-stopped
     command: ["-config", "/etc/platform-api/config.toml"]
@@ -44,8 +44,8 @@ services:
       - "127.0.0.1:30243:9243"
 
   api-control-plane:
-    cpus: "0.05"
-    mem_limit: 128m
+    cpus: "0.10"
+    mem_limit: 256m
     image: ${IMAGE_PREFIX:-ghcr.io/thomasheinthura/choroeloabs_api_platform_demo}/api-control-plane:poc-20261229
     restart: unless-stopped
     depends_on:
@@ -56,8 +56,8 @@ services:
       - ./api-control-plane.toml:/etc/api-control-plane/config.toml:ro
 
   cp-api-portal:
-    cpus: "0.10"
-    mem_limit: 256m
+    cpus: "0.75"
+    mem_limit: 512m
     image: ghcr.io/wso2/api-platform/api-portal:1.1.0-alpha
     restart: unless-stopped
     depends_on:
@@ -77,8 +77,8 @@ services:
       - ./state/keys/api-portal-session-secret:/etc/api-portal/keys/session-secret:ro
 
   cp-redis:
-    cpus: "0.05"
-    mem_limit: 64m
+    cpus: "0.10"
+    mem_limit: 128m
     image: redis:7.4-alpine
     restart: unless-stopped
     env_file:
@@ -88,15 +88,15 @@ services:
     command: ["sh", "-c", "exec redis-server --save '' --appendonly no --requirepass \"$$REDIS_PASSWORD\""]
 
   cp-backend:
-    cpus: "0.15"
-    mem_limit: 64m
+    cpus: "0.20"
+    mem_limit: 128m
     build: ./backend
     restart: unless-stopped
     stop_grace_period: 1s
 
   cp-gateway-controller:
-    cpus: "0.10"
-    mem_limit: 256m
+    cpus: "0.20"
+    mem_limit: 512m
     profiles: ["gateway"]
     image: ghcr.io/wso2/api-platform/gateway-controller:2026.09.24
     restart: unless-stopped
@@ -127,8 +127,8 @@ services:
       - "127.0.0.1:30090:9090"
 
   cp-gateway-runtime1:
-    cpus: "0.90"
-    mem_limit: 512m
+    cpus: "1.20"
+    mem_limit: 1024m
     profiles: ["gateway"]
     image: ghcr.io/wso2/api-platform/gateway-runtime:2026.09.24
     restart: unless-stopped
@@ -151,8 +151,8 @@ services:
       - cp-redis
 
   cp-nginx:
-    cpus: "0.30"
-    mem_limit: 128m
+    cpus: "0.75"
+    mem_limit: 256m
     image: nginx:1.28-alpine
     restart: unless-stopped
     depends_on:

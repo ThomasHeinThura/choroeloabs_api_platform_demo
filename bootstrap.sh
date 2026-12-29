@@ -136,68 +136,46 @@ if ! curl -fsS -H "$AUTH" "${PORTAL_API}/webhook-subscribers/platform-api-sync" 
   echo "Registered native webhook subscriber platform-api-sync"
 fi
 
-# 7. Import Echo OpenAPI, attach ONLY api-key-auth (v1) so Publisher Test works with Test key alone
-if ! curl -fskS -H "$AUTH" "${CP_API}/rest-apis/echo" >/dev/null 2>&1; then
-  curl -fskS -H "$AUTH" \
-    -F "file=@echo-openapi.yaml" \
-    -F "id=echo" \
-    -F "displayName=Echo" \
-    -F "version=1.0" \
-    -F "context=/echo/1.0" \
-    -F "projectId=demo-core" \
-    -F 'upstream={"main":{"url":"http://cp-backend:5000"}}' \
-    "${CP_API}/rest-apis/import-openapi" >/dev/null
-  echo "Imported Echo OpenAPI"
-fi
-
-CUR_API="$(curl -fskS -H "$AUTH" "${CP_API}/rest-apis/echo")"
-UPDATE_BODY="$(echo "$CUR_API" | jq '{
-  id, displayName, context, version, projectId, upstream, operations,
-  description: "Echo API secured by X-API-Key (no Subscription-Key required).",
-  policies: [
-    {
-      name: "api-key-auth",
-      version: "v1",
-      params: { key: "X-API-Key", in: "header" }
-    }
-  ]
-}')"
-curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/json' \
-  "${CP_API}/rest-apis/echo" -d "$UPDATE_BODY" >/dev/null
-echo "Updated Echo with api-key-auth v1 (no Subscription-Key required)"
-
-# 8. Deploy to demo-gw-2026
-DEP_ID="$(curl -fskS -X POST -H "$AUTH" -H 'Content-Type: application/json' \
-  "${CP_API}/rest-apis/echo/deployments" \
-  -d '{"name":"ha-full-features","base":"current","gatewayId":"demo-gw-2026"}' | jq -er .deploymentId)"
-for i in $(seq 1 20); do
-  ST="$(curl -fskS -H "$AUTH" "${CP_API}/rest-apis/echo/deployments/${DEP_ID}" | jq -r .status)"
-  if [ "$ST" = "DEPLOYED" ] || [ "$ST" = "ACTIVE" ]; then
-    echo "Deployment ${DEP_ID} status=${ST}"
-    break
+deploy_echo() {
+  local id=$1 title=$2 plans=$3 api="$CP_API/rest-apis/$1"
+  local listing="$CP_API/api-portals/demo-cp-portal/apis/rest-api/$1"
+  local spec="$id-openapi.yaml" body deployment status
+  if ! curl -fskS -H "$AUTH" "$api" >/dev/null 2>&1; then
+    curl -fskS -H "$AUTH" -F "file=@$spec" -F "id=$id" -F "displayName=$title" \
+      -F "version=1.0" -F "context=/$id/1.0" -F "projectId=demo-core" \
+      -F 'upstream={"main":{"url":"http://cp-backend:5000"}}' \
+      "$CP_API/rest-apis/import-openapi" >/dev/null
   fi
-  if [ "$ST" = "FAILED" ]; then
-    echo "Deployment ${DEP_ID} FAILED" >&2
-    docker compose -f compose.yaml --profile gateway logs --tail=30 cp-gateway-controller >&2
-    exit 1
-  fi
-  sleep 1
-done
 
-# 9. Save publication draft (+ OpenAPI definition) and publish to demo-cp-portal
-curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/json' \
-  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/echo/draft" \
-  -d '{
-    "displayName": "Echo",
-    "version": "1.0",
-    "description": "Echo API secured by X-API-Key (no Subscription-Key required).",
-    "endpoints": { "productionUrl": "https://cp-api.localhost:8443/echo/1.0" }
-  }' >/dev/null
-curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/yaml' --data-binary @echo-openapi.yaml \
-  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/echo/draft/definition" >/dev/null
-curl -fskS -X POST -H "$AUTH" \
-  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/echo/publish" >/dev/null
-echo "Published Echo to demo-cp-portal"
+  # This gateway ships subscription-validation v1 only.
+  body=$(curl -fskS -H "$AUTH" "$api" | jq --argjson plans "$plans" '{
+    id, displayName, context, version, projectId, upstream, operations,
+    subscriptionPlans: ($plans | map({id:.})),
+    description: (if $plans == [] then "Requires X-API-Key only." else "Requires X-API-Key and Subscription-Key." end),
+    policies: [{name:"api-key-auth", version:"v1", params:{key:"X-API-Key", in:"header"}}]
+  } | if $plans != [] then .policies += [
+    {name:"subscription-validation",version:"v1",params:{subscriptionKeyHeader:"Subscription-Key"}}
+  ] else . end')
+  curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/json' "$api" -d "$body" >/dev/null
+  deployment=$(curl -fskS -H "$AUTH" -H 'Content-Type: application/json' "$api/deployments" \
+    -d '{"name":"demo","base":"current","gatewayId":"demo-gw-2026"}' | jq -er .deploymentId)
+  for i in {1..30}; do
+    status=$(curl -fskS -H "$AUTH" "$api/deployments/$deployment" | jq -er .status)
+    case "$status" in DEPLOYED|ACTIVE|FAILED) break;; esac
+    sleep 1
+  done
+  [[ "$status" == DEPLOYED || "$status" == ACTIVE ]] || { echo "$id deployment $deployment: $status" >&2; exit 1; }
+
+  jq --argjson plans "$plans" '{displayName,version,description,subscriptionPlanIds:$plans,
+    endpoints:{productionUrl:("https://cp-api.localhost:8443"+.context)}}' <<< "$body" |
+    curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/json' "$listing/draft" -d @- >/dev/null
+  curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/yaml' --data-binary "@$spec" "$listing/draft/definition" >/dev/null
+  curl -fskS -X POST -H "$AUTH" "$listing/publish" >/dev/null
+  echo "Deployed and published $title"
+}
+
+deploy_echo echo Echo '[]'
+deploy_echo echo-subscription "Echo Subscription" '["unlimited"]'
 
 unset PW TOK AUTH
 echo "Bootstrap complete."
