@@ -72,13 +72,21 @@ The default registry prefix is ghcr.io/thomasheinthura/choroeloabs_api_platform_
 | cp-postgres | 0.40 | 768 |
 | cp-backend | 0.20 | 128 |
 | cp-gateway-controller | 0.20 | 512 |
-| cp-gateway-runtime1 | 1.20 | 1024 |
-| cp-nginx | 0.75 | 256 |
+| cp-gateway-runtime1 | 1.45 | 1024 |
+| cp-nginx | 0.50 | 256 |
 | **Total** | **4.00** | **4096** |
 
 Use `docker compose --profile gateway ps` and `docker compose --profile gateway logs --tail 50` locally. Keep logs private. Stop with `docker compose --profile gateway down` and restart with `docker compose --profile gateway up -d`. Keep state/ and all four named volumes together. Stop services before backing up those volumes and state/ to encrypted storage. Restore them together. Redis is ephemeral. A lost gateway token or encryption key may require fresh registration or a fresh lab.
 
 One gateway runtime handles all requests. Restarting it interrupts API traffic. The nine container limits total 4 vCPUs and 4 GiB of RAM. These are ceilings. Docker and host overhead need additional memory. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, PostgreSQL server, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. Billing, SSO, production security and disaster recovery remain unverified. Registry and CI usage depend on account limits.
+
+## Local Echo benchmark (29 December 2026)
+
+After `bash test.sh` passes, run `bash load-test.sh 1000 60` with Go 1.21+ on the host. The arguments are requests per second (1-2000) and seconds (1-900). In another terminal, run `docker compose --profile gateway stats` to monitor CPU and memory.
+
+The client uses the local test key and certificate, up to 100 connections and a three-second timeout. It checks HTTP 200 and the Echo JSON. Failures return a nonzero exit code (status 0 means a client error, -1 means invalid content). Latencies cover successful calls. TPS counts only valid responses completed inside the requested window.
+
+On ARM64 OrbStack with PostgreSQL, nginx HTTP/2, upstream keepalive and router access logs only at the gateway, all 60,000 requests succeeded. 59,994 completed in 60 seconds (999.90 TPS). Median latency was 9.94 ms, p95 48.68 ms and p99 118.06 ms. The nine containers averaged 1.545 vCPUs and 282.8 MiB, with sampled peaks of 1.794 vCPUs and 286.7 MiB. This excludes the host client. Echo does not query PostgreSQL on each request. This single run does not establish production capacity.
 
 ## Previous SQLite configuration load test (29 December 2026)
 

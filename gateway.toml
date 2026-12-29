@@ -46,7 +46,8 @@ password_hashed = true
 roles           = ["admin"]
 
 [traffic_logging]
-enabled = true
+# Keep router access logs without a second stdout event per request.
+enabled = false
 outputs = ["stdout"]
 
 [traffic_logging.properties]
