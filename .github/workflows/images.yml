@@ -1,0 +1,28 @@
+name: Build demo images
+on: workflow_dispatch
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash build.sh push
+        env:
+          IMAGE_PREFIX: ghcr.io/thomasheinthura/choroeloabs_api_platform_demo
+      - name: Verify both architectures
+        run: |
+          for service in api-control-plane platform-api; do
+            docker buildx imagetools inspect "ghcr.io/thomasheinthura/choroeloabs_api_platform_demo/$service:poc-20261229" --raw |
+              jq -e '([.manifests[].platform | select(.os=="linux") | .architecture] | unique) == ["amd64","arm64"]'
+          done

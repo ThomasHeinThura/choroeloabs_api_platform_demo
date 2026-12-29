@@ -1,0 +1,95 @@
+[platform_api]
+
+[platform_api.logging]
+level  = "info"
+format = "text"
+
+[platform_api.security]
+encryption_key = '{{ file "/etc/platform-api/keys/encryption.key" }}'
+
+[platform_api.database]
+driver = "sqlite3"
+path   = "./data/api_platform.db"
+
+[platform_api.server.http]
+enabled = false
+
+[platform_api.server.https]
+enabled   = true
+port      = 9243
+cert_file = "/app/data/certs/cert.pem"
+key_file  = "/app/data/certs/key.pem"
+
+[platform_api.server.cors]
+allowed_origins = "https://control.demo.orb.local,https://cp-portal.demo.orb.local"
+
+[platform_api.auth]
+mode = "file"
+
+[platform_api.auth.authorization]
+enabled               = true
+mode                  = "scope"
+role_to_scope_mapping = "/etc/platform-api/role-to-scope-mapping.yaml"
+
+[platform_api.auth.jwt]
+issuer           = "platform-api"
+public_key_file  = "/etc/platform-api/keys/jwt_public.pem"
+private_key_file = "/etc/platform-api/keys/jwt_private.pem"
+
+[platform_api.auth.service_account]
+enabled = true
+
+[platform_api.auth.file.organization]
+id           = "default"
+display_name = "Demo Bank"
+region       = "us"
+
+[[platform_api.auth.file.users]]
+username      = '{{ env "APIP_CP_ADMIN_USERNAME" }}'
+password_hash = '{{ env "APIP_CP_ADMIN_PASSWORD_HASH" }}'
+roles         = ["ap_admin"]
+
+# Future OIDC/SSO switch (Keycloak 26 or WSO2 IS 7.3.0):
+# Set [platform_api.auth] mode = "idp" and uncomment below.
+# [platform_api.auth.idp]
+# issuer   = "https://idp.demo.orb.local/realms/demo"
+# jwks_url = "https://idp.demo.orb.local/realms/demo/protocol/openid-connect/certs"
+# audience = "api-platform"
+
+[platform_api.organizations]
+create_default_project            = true
+create_default_subscription_plans = true
+
+[platform_api.gateway_relay]
+tls_skip_verify = true
+
+[platform_api.gateway_relay.egress]
+allow_hosts = [
+  "https://cp-api.demo.orb.local",
+  "https://cp-gateway-runtime1:8443",
+  "https://cp-gateway-runtime2:8443",
+  "http://cp-gateway-runtime1:8080",
+  "http://cp-gateway-runtime2:8080",
+]
+
+[platform_api.http_client.tls]
+insecure_skip_verify = true
+
+[platform_api.webhook]
+enabled              = true
+secret               = '{{ file "/secrets/platform-api/webhook.secret" }}'
+signature_tolerance  = "5m"
+signature_header     = "X-Api-Portal-Signature"
+legacy_shared_secret = true
+
+[platform_api.mcp_server]
+enabled           = true
+max_request_bytes = 1048576
+public_url        = "https://control.demo.orb.local"
+
+[platform_api.mcp_server.auth]
+audience = ""
+
+# Requires WSO2 Cloud Moesif collector proxy; keep disabled locally.
+[platform_api.feature_usage]
+enabled = false

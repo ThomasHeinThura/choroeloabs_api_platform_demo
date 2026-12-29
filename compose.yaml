@@ -1,0 +1,154 @@
+# Unified API Platform evaluation stack for Demo Bank:
+# Publisher + Platform API + DevPortal v1.1.0-alpha + 2 HA Gateway Runtime Nodes + nginx CORS + Redis.
+# All local features enabled; native WSO2 webhook sync (no custom sync.cjs).
+# Isolated from demo-platform (separate project name, subnet 10.204.18.0/24, volumes, ports, domains).
+name: demo-control-plane
+
+services:
+  cp-platform-api:
+    image: ${IMAGE_PREFIX:-ghcr.io/thomasheinthura/choroeloabs_api_platform_demo}/platform-api:poc-20261229
+    restart: unless-stopped
+    command: ["-config", "/etc/platform-api/config.toml"]
+    env_file:
+      - path: ./state/api-platform.env
+        required: true
+        format: raw
+    volumes:
+      - ./platform-api.toml:/etc/platform-api/config.toml:ro
+      - ./role-to-scope-mapping.yaml:/etc/platform-api/role-to-scope-mapping.yaml:ro
+      - ./state/certificates:/app/data/certs:ro
+      - ./state/keys:/etc/platform-api/keys:ro
+      - ./state/webhook.secret:/secrets/platform-api/webhook.secret:ro
+      - cp-platform-api-data:/app/data
+    ports:
+      - "127.0.0.1:30243:9243"
+
+  api-control-plane:
+    image: ${IMAGE_PREFIX:-ghcr.io/thomasheinthura/choroeloabs_api_platform_demo}/api-control-plane:poc-20261229
+    restart: unless-stopped
+    depends_on:
+      - cp-platform-api
+    labels:
+      dev.orbstack.domains: control.demo.orb.local
+      dev.orbstack.http-port: "8082"
+    ports:
+      - "127.0.0.1:19082:8082"
+    volumes:
+      - ./api-control-plane.toml:/etc/api-control-plane/config.toml:ro
+
+  cp-api-portal:
+    image: ghcr.io/wso2/api-platform/api-portal:1.1.0-alpha
+    restart: unless-stopped
+    depends_on:
+      - cp-platform-api
+    labels:
+      dev.orbstack.domains: cp-portal.demo.orb.local
+      dev.orbstack.http-port: "9543"
+    ports:
+      - "127.0.0.1:30543:9543"
+    volumes:
+      - ./state/api-portal.toml:/app/configs/config.toml:ro
+      - cp-api-portal-data:/app/data
+      - ./state/keys/jwt_public.pem:/etc/api-portal/keys/jwt_public.pem:ro
+      - ./state/keys/api-portal-encryption.key:/etc/api-portal/keys/encryption.key:ro
+      - ./state/keys/api-portal-session-secret:/etc/api-portal/keys/session-secret:ro
+
+  cp-redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    env_file:
+      - path: ./state/redis.env
+        required: true
+        format: raw
+    command: ["sh", "-c", "exec redis-server --save '' --appendonly no --requirepass \"$$REDIS_PASSWORD\""]
+
+  cp-backend:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    stop_grace_period: 1s
+    command: ["python", "-u", "/app/backend.py"]
+    volumes:
+      - ./backend.py:/app/backend.py:ro
+
+  cp-gateway-controller:
+    profiles: ["gateway"]
+    image: ghcr.io/wso2/api-platform/gateway-controller:2026.09.24
+    restart: unless-stopped
+    command: ["-config", "/etc/gateway-controller/config.toml"]
+    env_file:
+      - path: ./state/standalone.env
+        required: true
+        format: raw
+      - path: ./state/gateway.env
+        required: true
+        format: raw
+      - path: ./state/redis.env
+        required: true
+        format: raw
+    environment:
+      APIP_GW_CONTROLLER_SERVER_GATEWAY_ID: demo-gw-2026
+    volumes:
+      - cp-gateway-data:/app/data
+      - ./gateway.toml:/etc/gateway-controller/config.toml:ro
+      - ./state/trust:/app/certificates:ro
+      - ./state/listener-certs:/app/listener-certs:ro
+      - ./state/aesgcm.bin:/app/data/aesgcm-keys/default-aesgcm256-v1.bin:ro
+    ports:
+      - "127.0.0.1:30090:9090"
+
+  cp-gateway-runtime1: &cp-runtime
+    profiles: ["gateway"]
+    image: ghcr.io/wso2/api-platform/gateway-runtime:2026.09.24
+    restart: unless-stopped
+    command: ["--pol.config", "/etc/policy-engine/config.toml"]
+    env_file:
+      - path: ./state/standalone.env
+        required: true
+        format: raw
+      - path: ./state/redis.env
+        required: true
+        format: raw
+    environment:
+      GATEWAY_CONTROLLER_HOST: cp-gateway-controller
+      LOG_LEVEL: info
+    volumes:
+      - ./gateway.toml:/etc/policy-engine/config.toml:ro
+      - ./model_prices.json:/etc/policy-engine/llm-pricing/model_prices.json:ro
+    depends_on:
+      - cp-gateway-controller
+      - cp-redis
+    networks:
+      default:
+        ipv4_address: 10.204.18.21
+
+  cp-gateway-runtime2:
+    <<: *cp-runtime
+    networks:
+      default:
+        ipv4_address: 10.204.18.22
+
+  cp-nginx:
+    profiles: ["gateway"]
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      - cp-gateway-runtime1
+      - cp-gateway-runtime2
+    labels:
+      dev.orbstack.domains: cp-api.demo.orb.local
+      dev.orbstack.http-port: "80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:29080:80"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.204.18.0/24
+
+volumes:
+  cp-platform-api-data:
+  cp-gateway-data:
+  cp-api-portal-data:

@@ -1,0 +1,24 @@
+openapi: 3.0.1
+info:
+  title: PocBalance
+  version: "1.0"
+  description: Demo Bank mock balance inquiry API secured by X-API-Key (no Subscription-Key required for Publisher Test).
+servers:
+  - url: https://cp-api.demo.orb.local/balance/1.0
+security:
+  - ApiKeyAuth: []
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+paths:
+  /accounts:
+    get:
+      summary: Read mock accounts
+      responses:
+        "200":
+          description: Mock account response
+        "401":
+          description: Missing or invalid X-API-Key

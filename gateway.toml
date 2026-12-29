@@ -1,0 +1,59 @@
+[analytics]
+enabled = false
+
+[router]
+gateway_host = "*"
+
+[router.access_logs]
+enabled = true
+
+[controller.server]
+gateway_id = '{{ env "APIP_GW_CONTROLLER_SERVER_GATEWAY_ID" "demo-gw-2026" }}'
+
+[controller.storage]
+type = '{{ env "APIP_GW_CONTROLLER_STORAGE_TYPE" "sqlite" }}'
+
+[controller.storage.sqlite]
+path = '{{ env "APIP_GW_CONTROLLER_STORAGE_SQLITE_PATH" "./data/gateway.db" }}'
+
+[controller.controlplane]
+host                 = "cp-platform-api:9243"
+token                = '{{ env "APIP_GW_CONTROLLER_CONTROLPLANE_TOKEN" "" }}'
+insecure_skip_verify = true
+gateway_name         = "demo-gw-2026"
+
+[policy_engine.logging]
+level = "info"
+
+[controller.logging]
+level = '{{ env "APIP_GW_CONTROLLER_LOGGING_LEVEL" "info" }}'
+
+[controller.policies]
+definitions_path = '{{ env "APIP_GW_CONTROLLER_POLICIES_DEFINITIONS_PATH" "./default-policies" }}'
+
+[controller.auth.basic]
+enabled = true
+
+[[controller.auth.basic.users]]
+username        = '{{ env "APIP_GW_CONTROLLER_AUTH_BASIC_ADMIN_USERNAME" "" }}'
+password        = '{{ env "APIP_GW_CONTROLLER_AUTH_BASIC_ADMIN_PASSWORD_HASH" "" }}'
+password_hashed = true
+roles           = ["admin"]
+
+[traffic_logging]
+enabled = true
+outputs = ["stdout"]
+
+[traffic_logging.properties]
+caller  = "$ctx:auth.subject != '' ? auth.subject : 'anonymous'"
+gateway = "demo-gw-2026"
+
+[policy_configurations.ratelimit_v1]
+algorithm = "fixed-window"
+backend   = "redis-local-async"
+
+[policy_configurations.ratelimit_v1.redis]
+host         = "cp-redis"
+port         = 6379
+password     = '{{ env "REDIS_PASSWORD" "" }}'
+failure_mode = "open"

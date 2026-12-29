@@ -1,0 +1,56 @@
+[api_control_plane]
+domain           = "control.demo.orb.local"
+disable_features = []
+
+[api_control_plane.server.http]
+enabled = true
+port    = 8082
+
+[api_control_plane.server.https]
+enabled = false
+
+[api_control_plane.logging]
+level = "info"
+
+[api_control_plane.control_plane]
+url             = "https://cp-platform-api:9243"
+tls_skip_verify = true
+
+[[api_control_plane.gateway_versions]]
+type    = "regular"
+version = "2026.09.24"
+channel = "STS"
+
+[[api_control_plane.gateway_versions]]
+type           = "regular"
+version        = "1.1"
+latest_version = "v1.1.0"
+channel        = "LTS"
+
+[[api_control_plane.gateway_versions]]
+type           = "regular"
+version        = "1.0"
+latest_version = "v1.0.0"
+channel        = "LTS"
+
+[api_control_plane.gateway]
+controlplane_host = "cp-platform-api:9243"
+
+[api_control_plane.session.cookie]
+secure = false
+
+[api_control_plane.auth]
+mode = "basic"
+
+# Future OIDC/SSO switch (Keycloak 26 or WSO2 IS 7.3.0):
+# Set [api_control_plane.auth] mode = "oidc" and uncomment below.
+# [api_control_plane.auth.oidc]
+# enabled                = true
+# authority              = "https://idp.demo.orb.local/realms/demo"
+# client_id              = "api-control-plane"
+# client_secret          = '{{ env "APIP_ACP_AUTH_OIDC_CLIENT_SECRET" "" }}'
+# redirect_url           = "https://control.demo.orb.local/api/auth/callback"
+# post_logout_redirect_url = "https://control.demo.orb.local/login"
+
+[api_control_plane.auth.authorization]
+mode = "scope"

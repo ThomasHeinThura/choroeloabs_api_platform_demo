@@ -1,0 +1,74 @@
+[api_portal.server]
+port     = "9543"
+base_url = "https://cp-portal.demo.orb.local"
+
+[api_portal.server.https]
+enabled = false
+
+[api_portal.logging]
+level        = "info"
+format       = "text"
+console_only = true
+
+[api_portal.database]
+driver = "sqlite"
+path   = "./data/api-portal.db"
+
+[api_portal.security]
+encryption_key = '{{ file "/etc/api-portal/keys/encryption.key" }}'
+session_secret = '{{ file "/etc/api-portal/keys/session-secret" }}'
+
+[api_portal.auth]
+mode = "local"
+
+[api_portal.auth.local]
+platform_api_url = "https://cp-platform-api:9243"
+public_key_path  = "/etc/api-portal/keys/jwt_public.pem"
+tls_skip_verify  = true
+
+# Future OIDC/SSO switch (Keycloak 26 or WSO2 IS 7.3.0):
+# Set [api_portal.auth] mode = "idp" and configure [api_portal.auth.idp].
+
+[api_portal.auth.authorization]
+enabled               = true
+mode                  = "role"
+role_to_scope_mapping = "./resources/role-to-scope-mapping.yaml"
+page_role_validation  = true
+
+[api_portal.auth.authorization.portal_roles]
+admin      = "ap_admin"
+subscriber = "ap_subscriber"
+
+[api_portal.internal_auth]
+hash = "@HASH@"
+
+[api_portal.access_keys]
+enabled = true
+
+[api_portal.settings]
+hidden_sections = ""
+
+[api_portal.webhooks.delivery]
+poll_interval_ms = 2000
+tls_skip_verify  = true
+
+[api_portal.tryout]
+enabled                 = true
+allow_http_endpoints    = true
+allow_private_endpoints = true
+tls_skip_verify         = true
+
+[api_portal.monetization]
+disabled = false
+
+[api_portal.organization]
+handle       = "default"
+display_name = "Demo Bank Portal"
+portal_id    = "cp-portal"
+
+# Future OAuth2 Key Manager (Keycloak 26 or WSO2 IS 7.3.0):
+# [[api_portal.key_managers]]
+# id   = "keycloak"
+# type = "keycloak"
+# name = "Demo Keycloak"
+# ...
