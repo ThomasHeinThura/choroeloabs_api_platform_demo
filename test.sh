@@ -3,6 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
 bash init.sh
+ids=$(docker compose --profile gateway ps -q --status running)
+docker inspect $ids | jq -e '
+  length == 8 and
+  all(.[]; .HostConfig.NanoCpus > 0 and .HostConfig.Memory > 0 and (.State.OOMKilled | not)) and
+  (map(.HostConfig.NanoCpus) | add) == 2000000000 and
+  (map(.HostConfig.Memory) | add) == 2147483648
+' >/dev/null || { echo "Expected eight running containers capped at 2 vCPUs and 2 GiB total" >&2; exit 1; }
+echo "Live CPU and memory limits passed"
 PW="$(sed -n 's/^PORTAL_ADMIN_PASSWORD=//p' state/admin.env | tr -d '\r\n')"
 TOK="$(curl -fskS https://127.0.0.1:30243/api/portal/v0.9/auth/login \
   -d username=admin --data-urlencode "password=${PW}" | jq -er .token)"

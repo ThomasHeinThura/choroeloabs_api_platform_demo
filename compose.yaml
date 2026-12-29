@@ -5,6 +5,8 @@ name: echo-control-plane
 
 services:
   cp-platform-api:
+    cpus: "0.40"
+    mem_limit: 384m
     image: ${IMAGE_PREFIX:-ghcr.io/thomasheinthura/choroeloabs_api_platform_demo}/platform-api:poc-20261229
     restart: unless-stopped
     command: ["-config", "/etc/platform-api/config.toml"]
@@ -23,6 +25,8 @@ services:
       - "127.0.0.1:30243:9243"
 
   api-control-plane:
+    cpus: "0.15"
+    mem_limit: 128m
     image: ${IMAGE_PREFIX:-ghcr.io/thomasheinthura/choroeloabs_api_platform_demo}/api-control-plane:poc-20261229
     restart: unless-stopped
     depends_on:
@@ -36,6 +40,8 @@ services:
       - ./api-control-plane.toml:/etc/api-control-plane/config.toml:ro
 
   cp-api-portal:
+    cpus: "0.35"
+    mem_limit: 384m
     image: ghcr.io/wso2/api-platform/api-portal:1.1.0-alpha
     restart: unless-stopped
     depends_on:
@@ -53,6 +59,8 @@ services:
       - ./state/keys/api-portal-session-secret:/etc/api-portal/keys/session-secret:ro
 
   cp-redis:
+    cpus: "0.10"
+    mem_limit: 128m
     image: redis:7.4-alpine
     restart: unless-stopped
     env_file:
@@ -62,6 +70,8 @@ services:
     command: ["sh", "-c", "exec redis-server --save '' --appendonly no --requirepass \"$$REDIS_PASSWORD\""]
 
   cp-backend:
+    cpus: "0.10"
+    mem_limit: 64m
     image: python:3.13-alpine
     restart: unless-stopped
     stop_grace_period: 1s
@@ -70,6 +80,8 @@ services:
       - ./backend.py:/app/backend.py:ro
 
   cp-gateway-controller:
+    cpus: "0.35"
+    mem_limit: 320m
     profiles: ["gateway"]
     image: ghcr.io/wso2/api-platform/gateway-controller:2026.09.24
     restart: unless-stopped
@@ -96,6 +108,8 @@ services:
       - "127.0.0.1:30090:9090"
 
   cp-gateway-runtime1:
+    cpus: "0.45"
+    mem_limit: 512m
     profiles: ["gateway"]
     image: ghcr.io/wso2/api-platform/gateway-runtime:2026.09.24
     restart: unless-stopped
@@ -118,6 +132,8 @@ services:
       - cp-redis
 
   cp-nginx:
+    cpus: "0.10"
+    mem_limit: 128m
     profiles: ["gateway"]
     image: nginx:1.28-alpine
     restart: unless-stopped

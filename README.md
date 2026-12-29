@@ -43,6 +43,18 @@ The default registry prefix is ghcr.io/thomasheinthura/choroeloabs_api_platform_
 
 ## Operations and limits
 
+| Service | vCPU | RAM (MiB) |
+|---|---:|---:|
+| cp-platform-api | 0.40 | 384 |
+| api-control-plane | 0.15 | 128 |
+| cp-api-portal | 0.35 | 384 |
+| cp-redis | 0.10 | 128 |
+| cp-backend | 0.10 | 64 |
+| cp-gateway-controller | 0.35 | 320 |
+| cp-gateway-runtime1 | 0.45 | 512 |
+| cp-nginx | 0.10 | 128 |
+| **Total** | **2.00** | **2048** |
+
 Use `docker compose --profile gateway ps` and `docker compose --profile gateway logs --tail 50` locally. Keep logs private. Stop with `docker compose --profile gateway down` and restart with `docker compose --profile gateway up -d`. Keep state/ and all three named volumes together. Stop services before backing up those volumes and state/ to encrypted storage. Restore them together. Redis is ephemeral. A lost gateway token or encryption key may require fresh registration or a fresh lab.
 
-One gateway runtime handles all requests. Restarting it interrupts API traffic. Compose sets no CPU or memory caps. All services share the Docker host resources. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, SQLite databases, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. No billing, SSO, production security, load or disaster recovery validation is included. Registry and CI usage depend on account limits.
+One gateway runtime handles all requests. Restarting it interrupts API traffic. The eight container limits total 2 vCPUs and 2 GiB of RAM. These are ceilings. Docker and host overhead need additional memory. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, SQLite databases, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. No billing, SSO, production security, load or disaster recovery validation is included. Registry and CI usage depend on account limits.
