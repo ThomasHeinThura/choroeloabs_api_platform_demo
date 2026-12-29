@@ -42,15 +42,6 @@ secure = false
 [api_control_plane.auth]
 mode = "basic"
 
-# Future OIDC/SSO switch (Keycloak 26 or WSO2 IS 7.3.0):
-# Set [api_control_plane.auth] mode = "oidc" and uncomment below.
-# [api_control_plane.auth.oidc]
-# enabled                = true
-# authority              = "https://idp.demo.orb.local/realms/demo"
-# client_id              = "api-control-plane"
-# client_secret          = '{{ env "APIP_ACP_AUTH_OIDC_CLIENT_SECRET" "" }}'
-# redirect_url           = "https://control.demo.orb.local/api/auth/callback"
-# post_logout_redirect_url = "https://control.demo.orb.local/login"
 
 [api_control_plane.auth.authorization]
 mode = "scope"

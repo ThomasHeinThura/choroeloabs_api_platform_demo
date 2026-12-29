@@ -26,8 +26,6 @@ platform_api_url = "https://cp-platform-api:9243"
 public_key_path  = "/etc/api-portal/keys/jwt_public.pem"
 tls_skip_verify  = true
 
-# Future OIDC/SSO switch (Keycloak 26 or WSO2 IS 7.3.0):
-# Set [api_portal.auth] mode = "idp" and configure [api_portal.auth.idp].
 
 [api_portal.auth.authorization]
 enabled               = true
@@ -63,12 +61,5 @@ disabled = false
 
 [api_portal.organization]
 handle       = "default"
-display_name = "Demo Bank Portal"
+display_name = "Demo Portal"
 portal_id    = "cp-portal"
-
-# Future OAuth2 Key Manager (Keycloak 26 or WSO2 IS 7.3.0):
-# [[api_portal.key_managers]]
-# id   = "keycloak"
-# type = "keycloak"
-# name = "Demo Keycloak"
-# ...

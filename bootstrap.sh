@@ -33,7 +33,7 @@ PORTAL_API="https://cp-portal.demo.orb.local/api-portal/api/v0.9"
 # 3. Project: demo-core
 if ! curl -fskS -H "$AUTH" "${CP_API}/projects" | jq -e 'any(.list[]?; .id=="demo-core")' >/dev/null; then
   curl -fskS -H "$AUTH" -H 'Content-Type: application/json' "${CP_API}/projects" \
-    -d '{"id":"demo-core","displayName":"Demo Core Banking","description":"Unified API Platform evaluation project"}' >/dev/null
+    -d '{"id":"demo-core","displayName":"Demo Project","description":"Unified API Platform evaluation project"}' >/dev/null
   echo "Created project demo-core"
 fi
 
@@ -72,9 +72,9 @@ done
 if ! curl -fskS -H "$AUTH" "${CP_API}/api-portals" | jq -e 'any(.list[]?; .id=="demo-cp-portal")' >/dev/null; then
   SHARED_KEY="$(tr -d '\r\n' < state/portal-shared.key)"
   jq -n --arg sk "$SHARED_KEY" '{
-    name: "Demo Bank Portal",
+    name: "Demo Portal",
     handle: "demo-cp-portal",
-    description: "Unified Demo Bank Developer Portal (v1.1.0-alpha)",
+    description: "Unified Demo Developer Portal (v1.1.0-alpha)",
     url: "https://cp-portal.demo.orb.local",
     sharedKey: $sk
   }' | curl -fskS -H "$AUTH" -H 'Content-Type: application/json' "${CP_API}/api-portals" -d @- >/dev/null
@@ -108,24 +108,24 @@ if ! curl -fsS -H "$AUTH" "${PORTAL_API}/webhook-subscribers/platform-api-sync" 
   echo "Registered native webhook subscriber platform-api-sync"
 fi
 
-# 7. Import PocBalance OpenAPI, attach ONLY api-key-auth (v1) so Publisher Test works with Test key alone
-if ! curl -fskS -H "$AUTH" "${CP_API}/rest-apis/poc-balance" >/dev/null 2>&1; then
+# 7. Import Echo OpenAPI, attach ONLY api-key-auth (v1) so Publisher Test works with Test key alone
+if ! curl -fskS -H "$AUTH" "${CP_API}/rest-apis/echo" >/dev/null 2>&1; then
   curl -fskS -H "$AUTH" \
-    -F "file=@poc-balance-openapi.yaml" \
-    -F "id=poc-balance" \
-    -F "displayName=PocBalance" \
+    -F "file=@echo-openapi.yaml" \
+    -F "id=echo" \
+    -F "displayName=Echo" \
     -F "version=1.0" \
-    -F "context=/balance/1.0" \
+    -F "context=/echo/1.0" \
     -F "projectId=demo-core" \
     -F 'upstream={"main":{"url":"http://cp-backend:5000"}}' \
     "${CP_API}/rest-apis/import-openapi" >/dev/null
-  echo "Imported PocBalance OpenAPI"
+  echo "Imported Echo OpenAPI"
 fi
 
-CUR_API="$(curl -fskS -H "$AUTH" "${CP_API}/rest-apis/poc-balance")"
+CUR_API="$(curl -fskS -H "$AUTH" "${CP_API}/rest-apis/echo")"
 UPDATE_BODY="$(echo "$CUR_API" | jq '{
   id, displayName, context, version, projectId, upstream, operations,
-  description: "Demo Bank mock balance inquiry API secured by X-API-Key (no Subscription-Key required).",
+  description: "Echo API secured by X-API-Key (no Subscription-Key required).",
   policies: [
     {
       name: "api-key-auth",
@@ -135,15 +135,15 @@ UPDATE_BODY="$(echo "$CUR_API" | jq '{
   ]
 }')"
 curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/json' \
-  "${CP_API}/rest-apis/poc-balance" -d "$UPDATE_BODY" >/dev/null
-echo "Updated PocBalance with api-key-auth v1 (no Subscription-Key required)"
+  "${CP_API}/rest-apis/echo" -d "$UPDATE_BODY" >/dev/null
+echo "Updated Echo with api-key-auth v1 (no Subscription-Key required)"
 
 # 8. Deploy to demo-gw-2026
 DEP_ID="$(curl -fskS -X POST -H "$AUTH" -H 'Content-Type: application/json' \
-  "${CP_API}/rest-apis/poc-balance/deployments" \
+  "${CP_API}/rest-apis/echo/deployments" \
   -d '{"name":"ha-full-features","base":"current","gatewayId":"demo-gw-2026"}' | jq -er .deploymentId)"
 for i in $(seq 1 20); do
-  ST="$(curl -fskS -H "$AUTH" "${CP_API}/rest-apis/poc-balance/deployments/${DEP_ID}" | jq -r .status)"
+  ST="$(curl -fskS -H "$AUTH" "${CP_API}/rest-apis/echo/deployments/${DEP_ID}" | jq -r .status)"
   if [ "$ST" = "DEPLOYED" ] || [ "$ST" = "ACTIVE" ]; then
     echo "Deployment ${DEP_ID} status=${ST}"
     break
@@ -158,18 +158,18 @@ done
 
 # 9. Save publication draft (+ OpenAPI definition) and publish to demo-cp-portal
 curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/json' \
-  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/poc-balance/draft" \
+  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/echo/draft" \
   -d '{
-    "displayName": "PocBalance",
+    "displayName": "Echo",
     "version": "1.0",
-    "description": "Demo Bank mock balance inquiry API secured by X-API-Key (no Subscription-Key required).",
-    "endpoints": { "productionUrl": "https://cp-api.demo.orb.local/balance/1.0" }
+    "description": "Echo API secured by X-API-Key (no Subscription-Key required).",
+    "endpoints": { "productionUrl": "https://cp-api.demo.orb.local/echo/1.0" }
   }' >/dev/null
-curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/yaml' --data-binary @poc-balance-openapi.yaml \
-  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/poc-balance/draft/definition" >/dev/null
+curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/yaml' --data-binary @echo-openapi.yaml \
+  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/echo/draft/definition" >/dev/null
 curl -fskS -X POST -H "$AUTH" \
-  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/poc-balance/publish" >/dev/null
-echo "Published PocBalance to demo-cp-portal"
+  "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/echo/publish" >/dev/null
+echo "Published Echo to demo-cp-portal"
 
 unset PW TOK AUTH
 echo "Bootstrap complete."

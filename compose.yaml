@@ -1,8 +1,7 @@
-# Unified API Platform evaluation stack for Demo Bank:
+# Unified API Platform evaluation stack for Demo:
 # Publisher + Platform API + DevPortal v1.1.0-alpha + 2 HA Gateway Runtime Nodes + nginx CORS + Redis.
-# All local features enabled; native WSO2 webhook sync (no custom sync.cjs).
-# Isolated from demo-platform (separate project name, subnet 10.204.18.0/24, volumes, ports, domains).
-name: demo-control-plane
+# All local features enabled; native webhook sync (no custom sync.cjs).
+name: echo-control-plane
 
 services:
   cp-platform-api:
@@ -117,15 +116,9 @@ services:
     depends_on:
       - cp-gateway-controller
       - cp-redis
-    networks:
-      default:
-        ipv4_address: 10.204.18.21
 
   cp-gateway-runtime2:
     <<: *cp-runtime
-    networks:
-      default:
-        ipv4_address: 10.204.18.22
 
   cp-nginx:
     profiles: ["gateway"]
@@ -141,12 +134,6 @@ services:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "127.0.0.1:29080:80"
-
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: 10.204.18.0/24
 
 volumes:
   cp-platform-api-data:

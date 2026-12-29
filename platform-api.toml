@@ -41,7 +41,7 @@ enabled = true
 
 [platform_api.auth.file.organization]
 id           = "default"
-display_name = "Demo Bank"
+display_name = "Demo"
 region       = "us"
 
 [[platform_api.auth.file.users]]
@@ -49,12 +49,6 @@ username      = '{{ env "APIP_CP_ADMIN_USERNAME" }}'
 password_hash = '{{ env "APIP_CP_ADMIN_PASSWORD_HASH" }}'
 roles         = ["ap_admin"]
 
-# Future OIDC/SSO switch (Keycloak 26 or WSO2 IS 7.3.0):
-# Set [platform_api.auth] mode = "idp" and uncomment below.
-# [platform_api.auth.idp]
-# issuer   = "https://idp.demo.orb.local/realms/demo"
-# jwks_url = "https://idp.demo.orb.local/realms/demo/protocol/openid-connect/certs"
-# audience = "api-platform"
 
 [platform_api.organizations]
 create_default_project            = true
@@ -90,6 +84,5 @@ public_url        = "https://control.demo.orb.local"
 [platform_api.mcp_server.auth]
 audience = ""
 
-# Requires WSO2 Cloud Moesif collector proxy; keep disabled locally.
 [platform_api.feature_usage]
 enabled = false

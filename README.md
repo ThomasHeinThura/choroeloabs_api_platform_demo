@@ -26,19 +26,19 @@ bash bootstrap.sh
 bash test.sh
 ```
 
-Bootstrap generates local credentials, starts the core services, registers the gateway, starts both runtimes and publishes PocBalance. Running it again reapplies the demo API configuration. Use admin and the password in state/admin.env.
+Bootstrap generates local credentials, starts the core services, registers the gateway, starts both runtimes and publishes Echo. Running it again reapplies the demo API configuration. Use admin and the password in state/admin.env.
 
 | Service | URL | Host port behind HTTPS |
 |---|---|---|
 | Publisher | https://control.demo.orb.local | 19082 |
-| Developer Portal | https://cp-portal.demo.orb.local/api-portal/default/views/default/api/poc-balance | 30543 |
-| Gateway | https://cp-api.demo.orb.local/balance/1.0/accounts | 29080 |
+| Developer Portal | https://cp-portal.demo.orb.local/api-portal/default/views/default/api/echo | 30543 |
+| Gateway | https://cp-api.demo.orb.local/echo/1.0/ping | 29080 |
 
-In Publisher open Demo Core Banking → PocBalance → Test. Wait for the test key and send GET /accounts. In Developer Portal use the X-API-Key from state/test.key after the test. This API requires no subscription. The test checks web responses, CORS, 401 without a key and the mock account response with a DevPortal key. It reuses that key on later runs.
+In Publisher open Demo Project → Echo → Test. Wait for the test key and send GET /ping. In Developer Portal use the X-API-Key from state/test.key after the test. This API requires no subscription. The test checks web responses, CORS, 401 without a key and the echo response with a DevPortal key. It reuses that key on later runs.
 
 ## Images and sources
 
-The manual Build demo images workflow builds Publisher and Platform API from [WSO2 API Platform](https://github.com/wso2/api-platform/tree/3d63a211238e407e26bdf31052d8e98ec48b09aa) and checks both registry manifests. The role mapping comes from that revision. TOML settings are adapted for this lab. See LICENSE for Apache 2.0. Third-party images retain their own licenses.
+The manual Build demo images workflow builds Publisher and Platform API from [upstream API Platform](https://github.com/wso2/api-platform/tree/3d63a211238e407e26bdf31052d8e98ec48b09aa) and checks both registry manifests. The role mapping comes from that revision. TOML settings are adapted for this lab. See LICENSE for Apache 2.0. Third-party images retain their own licenses.
 
 The default registry prefix is ghcr.io/thomasheinthura/choroeloabs_api_platform_demo. Private packages require GHCR login with package read access. For local OCI archives run BUILDX_BUILDER=multi bash build.sh with a docker-container Buildx builder named multi and cross-platform emulation. The build prints the output directory. Archives must be imported before using IMAGE_PREFIX=demo-local. The other images come directly from upstream registries.
 

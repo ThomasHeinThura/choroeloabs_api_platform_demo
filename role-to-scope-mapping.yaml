@@ -1,3 +1,4 @@
+# Modified for the demo to omit provider examples.
 # Role-to-scope mapping used by the Platform API (auth.authorization.role_to_scope_mapping).
 #
 # Each entry maps a role name to the scopes that role grants. Two consumers read
@@ -18,10 +19,7 @@
 #
 # Naming: roles are named after the platform ("ap_") rather than after any one
 # IDP's convention, because the same file serves every auth mode. Map your IDP's
-# groups onto these names via auth.claim_mappings.roles; supported claim paths:
-#   Asgardeo            — roles: roles
-#   Keycloak            — roles: realm_access.roles  (or resource_access.<client>.roles)
-#   Microsoft Entra ID  — roles: roles
+# groups onto these names via auth.claim_mappings.roles.
 #
 # Scopes span the whole platform, not just this server:
 #   ap:*  Platform API scopes. Every one must be declared in this server's OpenAPI

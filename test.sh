@@ -10,19 +10,19 @@ AUTH="Authorization: Bearer ${TOK}"
 CP_API="https://127.0.0.1:30243/api/v0.9"
 PORTAL_API="https://cp-portal.demo.orb.local/api-portal/api/v0.9"
 origin=https://cp-portal.demo.orb.local
-url=https://cp-api.demo.orb.local/balance/1.0/accounts
+url=https://cp-api.demo.orb.local/echo/1.0/ping
 curl -fsSL https://control.demo.orb.local/ >/dev/null
-curl -fsSL "$origin/api-portal/default/views/default/api/poc-balance" >/dev/null
+curl -fsSL "$origin/api-portal/default/views/default/api/echo" >/dev/null
 curl -fsS -X OPTIONS -H "Origin: $origin" -H 'Access-Control-Request-Method: GET' -D - -o /dev/null "$url" | tr -d '\r' | grep -Fix "access-control-allow-origin: $origin"
 [[ $(curl -sS -o /dev/null -w '%{http_code}' "$url") == 401 ]]
 echo 'Portals, CORS and no-key 401 passed'
 if [[ ! -s state/test.key ]]; then
-  key=$(curl -fsS -H "$AUTH" -H 'Content-Type: application/json' -d '{"id":"demo-smoke"}' "$PORTAL_API/apis/poc-balance/api-keys/generate" | jq -er '.apiKey // .key // .value')
+  key=$(curl -fsS -H "$AUTH" -H 'Content-Type: application/json' -d '{"id":"demo-smoke"}' "$PORTAL_API/apis/echo/api-keys/generate" | jq -er '.apiKey // .key // .value')
   printf '%s' "$key" > state/test.key
 fi
 for i in {1..30}; do
-  if curl -fs -H "X-API-Key: $(cat state/test.key)" "$url" | jq -e '.backend=="mock bank system" and .path=="/accounts"' >/dev/null; then
-    echo 'DevPortal key alone reached mock accounts'
+  if curl -fs -H "X-API-Key: $(cat state/test.key)" "$url" | jq -e '.backend=="echo" and .path=="/ping"' >/dev/null; then
+    echo 'DevPortal key alone reached echo endpoint'
     exit 0
   fi
   sleep 1
