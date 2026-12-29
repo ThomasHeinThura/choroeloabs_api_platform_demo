@@ -11,7 +11,7 @@ echo "Waiting for cp-platform-api, api-control-plane, and cp-api-portal..."
 for i in $(seq 1 45); do
   if curl -fsk https://127.0.0.1:30243/health >/dev/null 2>&1 \
      && curl -fs http://127.0.0.1:19082/healthz >/dev/null 2>&1 \
-     && curl -fs https://cp-portal.demo.orb.local/api-portal/default/views/default >/dev/null 2>&1; then
+     && curl -fs --max-time 5 https://cp-portal.demo.orb.local/api-portal/default/views/default >/dev/null 2>&1; then
     break
   fi
   if [ "$i" -eq 45 ]; then

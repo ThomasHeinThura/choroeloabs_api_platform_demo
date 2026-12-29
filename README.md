@@ -25,7 +25,7 @@ bash bootstrap.sh
 bash test.sh
 ```
 
-Bootstrap generates local credentials, starts the core services, registers the gateway, starts one runtime and publishes Echo. Running it again reapplies the demo API configuration. Use admin and the password in state/admin.env.
+Compose builds the Go Echo backend locally from `backend/`. Run `docker compose build cp-backend` after changing its source. Bootstrap generates local credentials, starts the core services, registers the gateway, starts one runtime and publishes Echo. Running it again reapplies the demo API configuration. Use admin and the password in state/admin.env.
 
 | Service | URL | Host port behind HTTPS |
 |---|---|---|
@@ -45,16 +45,22 @@ The default registry prefix is ghcr.io/thomasheinthura/choroeloabs_api_platform_
 
 | Service | vCPU | RAM (MiB) |
 |---|---:|---:|
-| cp-platform-api | 0.40 | 384 |
-| api-control-plane | 0.15 | 128 |
-| cp-api-portal | 0.35 | 384 |
-| cp-redis | 0.10 | 128 |
-| cp-backend | 0.10 | 64 |
-| cp-gateway-controller | 0.35 | 320 |
-| cp-gateway-runtime1 | 0.45 | 512 |
-| cp-nginx | 0.10 | 128 |
+| cp-platform-api | 0.15 | 384 |
+| api-control-plane | 0.05 | 128 |
+| cp-api-portal | 0.10 | 384 |
+| cp-redis | 0.05 | 128 |
+| cp-backend | 0.35 | 64 |
+| cp-gateway-controller | 0.10 | 320 |
+| cp-gateway-runtime1 | 0.90 | 512 |
+| cp-nginx | 0.30 | 128 |
 | **Total** | **2.00** | **2048** |
 
 Use `docker compose --profile gateway ps` and `docker compose --profile gateway logs --tail 50` locally. Keep logs private. Stop with `docker compose --profile gateway down` and restart with `docker compose --profile gateway up -d`. Keep state/ and all three named volumes together. Stop services before backing up those volumes and state/ to encrypted storage. Restore them together. Redis is ephemeral. A lost gateway token or encryption key may require fresh registration or a fresh lab.
 
-One gateway runtime handles all requests. Restarting it interrupts API traffic. The eight container limits total 2 vCPUs and 2 GiB of RAM. These are ceilings. Docker and host overhead need additional memory. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, SQLite databases, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. No billing, SSO, production security, load or disaster recovery validation is included. Registry and CI usage depend on account limits.
+One gateway runtime handles all requests. Restarting it interrupts API traffic. The eight container limits total 2 vCPUs and 2 GiB of RAM. These are ceilings. Docker and host overhead need additional memory. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, SQLite databases, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. Billing, SSO, production security and disaster recovery remain unverified. Registry and CI usage depend on account limits.
+
+## Local load test (29 December 2026)
+
+On ARM64 OrbStack, a host-side client scheduled 1,000 authenticated HTTPS GET requests per second to `/echo/1.0/ping` for 60 seconds with a three-second timeout. All 60,000 returned HTTP 200 and the expected Echo JSON. Median latency was 0.76 ms, p95 was 2.30 ms and p99 was 4.86 ms.
+
+Across eight containers, Docker stats averaged 0.73 vCPU and 190.6 MiB of RAM. Sampled peaks were 1.07 vCPUs and 195.7 MiB. No containers restarted or reported an OOM kill. This short run excludes the host load generator and measures a local Echo response without a database or external service.
