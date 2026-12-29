@@ -11,10 +11,15 @@ enabled = true
 gateway_id = '{{ env "APIP_GW_CONTROLLER_SERVER_GATEWAY_ID" "demo-gw-2026" }}'
 
 [controller.storage]
-type = '{{ env "APIP_GW_CONTROLLER_STORAGE_TYPE" "sqlite" }}'
+type = "postgres"
 
-[controller.storage.sqlite]
-path = '{{ env "APIP_GW_CONTROLLER_STORAGE_SQLITE_PATH" "./data/gateway.db" }}'
+[controller.storage.postgres]
+host = "cp-postgres"
+port = 5432
+database = "controller"
+user = "controller"
+password = '{{ env "CONTROLLER_DB_PASSWORD" "" }}'
+sslmode = "disable"
 
 [controller.controlplane]
 host                 = "cp-platform-api:9243"

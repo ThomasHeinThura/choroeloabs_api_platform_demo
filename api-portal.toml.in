@@ -1,6 +1,6 @@
 [api_portal.server]
 port     = "9543"
-base_url = "https://cp-portal.demo.orb.local"
+base_url = "https://cp-portal.localhost:8443"
 
 [api_portal.server.https]
 enabled = false
@@ -11,8 +11,13 @@ format       = "text"
 console_only = true
 
 [api_portal.database]
-driver = "sqlite"
-path   = "./data/api-portal.db"
+driver = "postgres"
+host = "cp-postgres"
+port = 5432
+name = "portal"
+user = "portal"
+password = '{{ env "PORTAL_DB_PASSWORD" "" }}'
+ssl_mode = "disable"
 
 [api_portal.security]
 encryption_key = '{{ file "/etc/api-portal/keys/encryption.key" }}'

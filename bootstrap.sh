@@ -4,14 +4,40 @@ cd "$(dirname "$0")"
 umask 077
 bash init.sh
 
+# Server databases need the schema shipped with each matching image.
+docker compose up -d --wait cp-postgres
+for db in platform portal controller; do
+  psql=(docker compose exec -T cp-postgres psql -X -v ON_ERROR_STOP=1 -U "$db" -d "$db")
+  tables=$("${psql[@]}" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname='public'")
+  if [[ "$tables" == 0 ]]; then
+    if [[ "$db" == controller ]]; then
+      # The controller image omits its schema. Pin the matching gateway/v2026.09.24 source.
+      curl -fsSL https://raw.githubusercontent.com/wso2/api-platform/ae2a5addc986a465390c9c406138dbafb475a881/gateway/gateway-controller/pkg/storage/gateway-controller-db.postgres.sql -o state/controller.sql
+      [[ "$(openssl dgst -sha256 state/controller.sql | awk '{print $NF}')" == 35709e2cee20f57198cff1eefff9eaabea283b583ce94d1ffed9bc88f3b3fd88 ]] || { echo "Controller schema checksum mismatch" >&2; exit 1; }
+    else
+      if [[ "$db" == platform ]]; then
+        service=cp-platform-api
+        schema=/app/internal/database/schema.postgres.sql
+      else
+        service=cp-api-portal
+        schema=/app/database/schema.postgres.sql
+      fi
+      docker compose run --rm --no-deps -T --entrypoint cat "$service" "$schema" > "state/$db.sql"
+    fi
+    test -s "state/$db.sql"
+    "${psql[@]}" -1 -f - < "state/$db.sql" >/dev/null
+  fi
+done
+
+export CURL_CA_BUNDLE="$PWD/state/tls/demo.crt"
 # 1. Start core services (Control Plane, Publisher UI, DevPortal v1.1.0-alpha, Redis, mock backend)
-docker compose -f compose.yaml up -d cp-platform-api api-control-plane cp-api-portal cp-redis cp-backend
+docker compose -f compose.yaml up -d cp-platform-api api-control-plane cp-api-portal cp-redis cp-backend cp-nginx
 
 echo "Waiting for cp-platform-api, api-control-plane, and cp-api-portal..."
 for i in $(seq 1 45); do
   if curl -fsk https://127.0.0.1:30243/health >/dev/null 2>&1 \
      && curl -fs http://127.0.0.1:19082/healthz >/dev/null 2>&1 \
-     && curl -fs --max-time 5 https://cp-portal.demo.orb.local/api-portal/default/views/default >/dev/null 2>&1; then
+     && curl -fs --max-time 5 https://cp-portal.localhost:8443/api-portal/default/views/default >/dev/null 2>&1; then
     break
   fi
   if [ "$i" -eq 45 ]; then
@@ -28,7 +54,7 @@ TOK="$(curl -fskS https://127.0.0.1:30243/api/portal/v0.9/auth/login \
   -d username=admin --data-urlencode "password=${PW}" | jq -er .token)"
 AUTH="Authorization: Bearer ${TOK}"
 CP_API="https://127.0.0.1:30243/api/v0.9"
-PORTAL_API="https://cp-portal.demo.orb.local/api-portal/api/v0.9"
+PORTAL_API="https://cp-portal.localhost:8443/api-portal/api/v0.9"
 
 # 3. Project: demo-core
 if ! curl -fskS -H "$AUTH" "${CP_API}/projects" | jq -e 'any(.list[]?; .id=="demo-core")' >/dev/null; then
@@ -40,7 +66,9 @@ fi
 # 4. Gateway: demo-gw-2026 (2026.09.24 behind cp-nginx with CORS)
 if ! curl -fskS -H "$AUTH" "${CP_API}/gateways" | jq -e 'any(.list[]?; .id=="demo-gw-2026")' >/dev/null; then
   curl -fskS -H "$AUTH" -H 'Content-Type: application/json' "${CP_API}/gateways" \
-    -d '{"id":"demo-gw-2026","displayName":"Demo Gateway 2026.09.24","description":"Single runtime behind nginx CORS","endpoints":["https://cp-api.demo.orb.local"],"isCritical":false,"functionalityType":"regular"}' >/dev/null
+    -d '{"id":"demo-gw-2026","displayName":"Demo Gateway 2026.09.24","description":"Single runtime behind nginx CORS","endpoints":["https://cp-api.localhost:8443"],"isCritical":false,"functionalityType":"regular"}' >/dev/null
+  : > state/gateway.env
+  if [ -s state/test.key ]; then mv state/test.key "state/test.key.$(date +%s)"; fi
   echo "Registered gateway demo-gw-2026"
 fi
 
@@ -75,7 +103,7 @@ if ! curl -fskS -H "$AUTH" "${CP_API}/api-portals" | jq -e 'any(.list[]?; .id=="
     name: "Demo Portal",
     handle: "demo-cp-portal",
     description: "Unified Demo Developer Portal (v1.1.0-alpha)",
-    url: "https://cp-portal.demo.orb.local",
+    url: "https://cp-portal.localhost:8443",
     sharedKey: $sk
   }' | curl -fskS -H "$AUTH" -H 'Content-Type: application/json' "${CP_API}/api-portals" -d @- >/dev/null
   unset SHARED_KEY
@@ -163,7 +191,7 @@ curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/json' \
     "displayName": "Echo",
     "version": "1.0",
     "description": "Echo API secured by X-API-Key (no Subscription-Key required).",
-    "endpoints": { "productionUrl": "https://cp-api.demo.orb.local/echo/1.0" }
+    "endpoints": { "productionUrl": "https://cp-api.localhost:8443/echo/1.0" }
   }' >/dev/null
 curl -fskS -X PUT -H "$AUTH" -H 'Content-Type: application/yaml' --data-binary @echo-openapi.yaml \
   "${CP_API}/api-portals/demo-cp-portal/apis/rest-api/echo/draft/definition" >/dev/null

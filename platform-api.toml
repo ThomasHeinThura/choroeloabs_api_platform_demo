@@ -8,8 +8,13 @@ format = "text"
 encryption_key = '{{ file "/etc/platform-api/keys/encryption.key" }}'
 
 [platform_api.database]
-driver = "sqlite3"
-path   = "./data/api_platform.db"
+driver = "postgres"
+host = "cp-postgres"
+port = 5432
+name = "platform"
+user = "platform"
+password = '{{ env "PLATFORM_DB_PASSWORD" "" }}'
+ssl_mode = "disable"
 
 [platform_api.server.http]
 enabled = false
@@ -21,7 +26,7 @@ cert_file = "/app/data/certs/cert.pem"
 key_file  = "/app/data/certs/key.pem"
 
 [platform_api.server.cors]
-allowed_origins = "https://control.demo.orb.local,https://cp-portal.demo.orb.local"
+allowed_origins = "https://control.localhost:8443,https://cp-portal.localhost:8443"
 
 [platform_api.auth]
 mode = "file"
@@ -59,7 +64,7 @@ tls_skip_verify = true
 
 [platform_api.gateway_relay.egress]
 allow_hosts = [
-  "https://cp-api.demo.orb.local",
+  "https://cp-api.localhost:8443",
   "https://cp-gateway-runtime1:8443",
   "http://cp-gateway-runtime1:8080",
 ]
@@ -77,7 +82,7 @@ legacy_shared_secret = true
 [platform_api.mcp_server]
 enabled           = true
 max_request_bytes = 1048576
-public_url        = "https://control.demo.orb.local"
+public_url        = "https://control.localhost:8443"
 
 [platform_api.mcp_server.auth]
 audience = ""

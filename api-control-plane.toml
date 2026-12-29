@@ -1,5 +1,5 @@
 [api_control_plane]
-domain           = "control.demo.orb.local"
+domain           = "control.localhost:8443"
 disable_features = []
 
 [api_control_plane.server.http]

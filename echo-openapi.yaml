@@ -4,7 +4,7 @@ info:
   version: "1.0"
   description: Echo API secured by X-API-Key (no Subscription-Key required for Publisher Test).
 servers:
-  - url: https://cp-api.demo.orb.local/echo/1.0
+  - url: https://cp-api.localhost:8443/echo/1.0
 security:
   - ApiKeyAuth: []
 components:
