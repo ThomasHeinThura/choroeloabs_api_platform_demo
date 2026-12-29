@@ -1,6 +1,6 @@
 # API Platform demo
 
-Independent Apache 2.0 evaluation project. One Compose project runs nine services. The two web apps share authentication through Platform API. No standalone portal, external identity provider or custom key sync process is required.
+Independent Apache 2.0 evaluation project. One Compose project runs eight services. The two web apps share authentication through Platform API. No standalone portal, external identity provider or custom key sync process is required.
 
 ```mermaid
 flowchart LR
@@ -8,11 +8,10 @@ flowchart LR
   DevPortal -->|login and key webhooks| PlatformAPI
   PlatformAPI -->|publish| DevPortal
   Controller <-->|WebSocket| PlatformAPI
-  Controller --> R1
-  Controller --> R2
+  Controller --> Runtime
   Browser --> Nginx
-  Nginx --> R1 & R2
-  R1 & R2 --> MockBackend & Redis
+  Nginx --> Runtime
+  Runtime --> MockBackend & Redis
 ```
 
 ## Run on macOS with OrbStack
@@ -26,7 +25,7 @@ bash bootstrap.sh
 bash test.sh
 ```
 
-Bootstrap generates local credentials, starts the core services, registers the gateway, starts both runtimes and publishes Echo. Running it again reapplies the demo API configuration. Use admin and the password in state/admin.env.
+Bootstrap generates local credentials, starts the core services, registers the gateway, starts one runtime and publishes Echo. Running it again reapplies the demo API configuration. Use admin and the password in state/admin.env.
 
 | Service | URL | Host port behind HTTPS |
 |---|---|---|
@@ -46,4 +45,4 @@ The default registry prefix is ghcr.io/thomasheinthura/choroeloabs_api_platform_
 
 Use `docker compose --profile gateway ps` and `docker compose --profile gateway logs --tail 50` locally. Keep logs private. Stop with `docker compose --profile gateway down` and restart with `docker compose --profile gateway up -d`. Keep state/ and all three named volumes together. Stop services before backing up those volumes and state/ to encrypted storage. Restore them together. Redis is ephemeral. A lost gateway token or encryption key may require fresh registration or a fresh lab.
 
-Only the runtime tier has two replicas. Nginx retries eligible upstream failures. The controller, portals, SQLite databases, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. No billing, SSO, production security, load or disaster recovery validation is included. Local runs use host resources. Registry and CI usage depend on account limits.
+One gateway runtime handles all requests. Restarting it interrupts API traffic. Compose sets no CPU or memory caps. All services share the Docker host resources. Check usage with `docker compose --profile gateway stats --no-stream`. The controller, portals, SQLite databases, Redis and host remain single points of failure. This prerelease lab uses self-signed internal TLS with verification disabled, local authentication and an empty model pricing file. Keep it isolated. No billing, SSO, production security, load or disaster recovery validation is included. Registry and CI usage depend on account limits.

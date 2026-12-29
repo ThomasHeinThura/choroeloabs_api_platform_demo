@@ -61,9 +61,7 @@ tls_skip_verify = true
 allow_hosts = [
   "https://cp-api.demo.orb.local",
   "https://cp-gateway-runtime1:8443",
-  "https://cp-gateway-runtime2:8443",
   "http://cp-gateway-runtime1:8080",
-  "http://cp-gateway-runtime2:8080",
 ]
 
 [platform_api.http_client.tls]

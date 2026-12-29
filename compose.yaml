@@ -1,5 +1,5 @@
 # Unified API Platform evaluation stack for Demo:
-# Publisher + Platform API + DevPortal v1.1.0-alpha + 2 HA Gateway Runtime Nodes + nginx CORS + Redis.
+# Publisher + Platform API + DevPortal v1.1.0-alpha + 1 Gateway Runtime + nginx CORS + Redis.
 # All local features enabled; native webhook sync (no custom sync.cjs).
 name: echo-control-plane
 
@@ -95,7 +95,7 @@ services:
     ports:
       - "127.0.0.1:30090:9090"
 
-  cp-gateway-runtime1: &cp-runtime
+  cp-gateway-runtime1:
     profiles: ["gateway"]
     image: ghcr.io/wso2/api-platform/gateway-runtime:2026.09.24
     restart: unless-stopped
@@ -117,16 +117,12 @@ services:
       - cp-gateway-controller
       - cp-redis
 
-  cp-gateway-runtime2:
-    <<: *cp-runtime
-
   cp-nginx:
     profiles: ["gateway"]
     image: nginx:1.28-alpine
     restart: unless-stopped
     depends_on:
       - cp-gateway-runtime1
-      - cp-gateway-runtime2
     labels:
       dev.orbstack.domains: cp-api.demo.orb.local
       dev.orbstack.http-port: "80"

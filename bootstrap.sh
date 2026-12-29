@@ -37,10 +37,10 @@ if ! curl -fskS -H "$AUTH" "${CP_API}/projects" | jq -e 'any(.list[]?; .id=="dem
   echo "Created project demo-core"
 fi
 
-# 4. Gateway: demo-gw-2026 (2026.09.24 behind cp-nginx HA + CORS)
+# 4. Gateway: demo-gw-2026 (2026.09.24 behind cp-nginx with CORS)
 if ! curl -fskS -H "$AUTH" "${CP_API}/gateways" | jq -e 'any(.list[]?; .id=="demo-gw-2026")' >/dev/null; then
   curl -fskS -H "$AUTH" -H 'Content-Type: application/json' "${CP_API}/gateways" \
-    -d '{"id":"demo-gw-2026","displayName":"Demo Gateway 2026.09.24","description":"2-node HA gateway behind nginx CORS","endpoints":["https://cp-api.demo.orb.local"],"isCritical":false,"functionalityType":"regular"}' >/dev/null
+    -d '{"id":"demo-gw-2026","displayName":"Demo Gateway 2026.09.24","description":"Single runtime behind nginx CORS","endpoints":["https://cp-api.demo.orb.local"],"isCritical":false,"functionalityType":"regular"}' >/dev/null
   echo "Registered gateway demo-gw-2026"
 fi
 
@@ -52,7 +52,7 @@ if [ ! -s state/gateway.env ] || [ -z "$(sed -n 's/^APIP_GW_CONTROLLER_CONTROLPL
   echo "Issued gateway registration token into state/gateway.env"
 fi
 
-docker compose -f compose.yaml --profile gateway up -d cp-gateway-controller cp-gateway-runtime1 cp-gateway-runtime2 cp-nginx
+docker compose -f compose.yaml --profile gateway up -d cp-gateway-controller cp-gateway-runtime1 cp-nginx
 
 echo "Waiting for gateway demo-gw-2026 to connect over WebSocket..."
 for i in $(seq 1 30); do
